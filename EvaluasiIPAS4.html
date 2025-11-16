@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kuis Misteri Lapisan Bumi</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', 'Bubblegum Sans', 'Fredoka One', 'Bungee', 'Lilita One', 'Righteous', 'Baloo 2', cursive;
+            color: #2e7d32;
+        }
+        
+        .earth-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .quiz-card {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 50%, #90caf9 100%);
+            border: 3px solid #42a5f5;
+            border-radius: 20px;
+            box-shadow: 0 8px 25px rgba(66, 165, 245, 0.3);
+        }
+        
+        .answer-btn {
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 50%, #81c784 100%);
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        .answer-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(129, 199, 132, 0.4);
+            background: linear-gradient(135deg, #a5d6a7 0%, #81c784 50%, #66bb6a 100%);
+        }
+        
+        .correct {
+            background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%) !important;
+            border-color: #4caf50 !important;
+        }
+        
+        .incorrect {
+            background: linear-gradient(135deg, #ffcdd2 0%, #f8bbd9 100%) !important;
+            border-color: #f44336 !important;
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #81c784 0%, #66bb6a 50%, #4caf50 100%);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        .answer-card-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 150px;
+        }
+        
+        .answer-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+        
+        .answer-card.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .answer-card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(233, 30, 99, 0.3);
+            border: 3px solid #e91e63;
+        }
+        
+        .answer-card-front {
+            background: linear-gradient(135deg, #f8bbd9 0%, #f48fb1 50%, #ec407a 100%);
+        }
+        
+        .answer-card-back {
+            background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%);
+            transform: rotateY(180deg);
+            flex-direction: column;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .answer-card-back.correct {
+            background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%);
+            border-color: #4caf50;
+        }
+        
+        .answer-card-back.incorrect {
+            background: linear-gradient(135deg, #ffcdd2 0%, #f8bbd9 100%);
+            border-color: #f44336;
+        }
+        
+        .question-card-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 120px;
+        }
+        
+        .question-card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+        
+        .question-card.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .question-card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 20px rgba(66, 165, 245, 0.3);
+            border: 3px solid #42a5f5;
+        }
+        
+        .question-card-front {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 50%, #90caf9 100%);
+        }
+        
+        .question-card-back {
+            background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%);
+            transform: rotateY(180deg);
+            flex-direction: column;
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .question-card.answered .question-card-back {
+            background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%);
+            border-color: #4caf50;
+        }
+        
+        .question-card.unanswered .question-card-back {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-color: #42a5f5;
+        }
+        
+        .character {
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full bg-gradient-to-br from-blue-50 via-green-50 to-cyan-50 font-sans">
+  <main class="min-h-full p-4">
+   <div class="max-w-4xl mx-auto"><!-- Welcome Screen -->
+    <div id="welcome-screen" class="text-center">
+     <div class="quiz-card p-8 mb-6">
+      <div class="earth-animation mb-6 flex justify-center items-center space-x-4"><!-- Karakter Anak Sekolah -->
+       <div class="character">
+        <svg width="80" height="100" viewbox="0 0 80 100" class="mx-auto"><!-- Kepala --> <circle cx="40" cy="25" r="18" fill="#fdbcb4" /> <!-- Rambut --> <path d="M22 15 Q40 5, 58 15 Q58 25, 40 20 Q22 25, 22 15" fill="#8d6e63" /> <!-- Mata --> <circle cx="33" cy="22" r="2" fill="#333" /> <circle cx="47" cy="22" r="2" fill="#333" /> <!-- Mulut --> <path d="M35 28 Q40 32, 45 28" stroke="#333" stroke-width="2" fill="none" /> <!-- Badan --> <rect x="30" y="40" width="20" height="25" rx="10" fill="#2196f3" /> <!-- Lengan --> <circle cx="22" cy="50" r="8" fill="#fdbcb4" /> <circle cx="58" cy="50" r="8" fill="#fdbcb4" /> <!-- Kaki --> <rect x="32" y="65" width="6" height="20" fill="#333" /> <rect x="42" y="65" width="6" height="20" fill="#333" /> <!-- Sepatu --> <ellipse cx="35" cy="88" rx="8" ry="4" fill="#d32f2f" /> <ellipse cx="45" cy="88" rx="8" ry="4" fill="#d32f2f" /> <!-- Tas sekolah --> <rect x="50" y="45" width="12" height="15" rx="3" fill="#4caf50" />
+        </svg>
+       </div><!-- Bumi dengan elemen alam -->
+       <div class="earth-animation">
+        <svg width="120" height="120" viewbox="0 0 120 120" class="mx-auto"><!-- Bumi --> <circle cx="60" cy="60" r="45" fill="#4fc3f7" stroke="#29b6f6" stroke-width="3" /> <!-- Daratan --> <path d="M20 60 Q40 40, 60 60 Q80 80, 100 60" fill="#81c784" opacity="0.8" /> <path d="M30 45 Q50 25, 70 45 Q90 65, 110 45" fill="#a5d6a7" opacity="0.6" /> <!-- Pulau-pulau kecil --> <circle cx="35" cy="35" r="8" fill="#66bb6a" /> <circle cx="85" cy="75" r="12" fill="#66bb6a" /> <circle cx="70" cy="30" r="6" fill="#66bb6a" /> <!-- Awan --> <ellipse cx="25" cy="25" rx="8" ry="5" fill="white" opacity="0.8" /> <ellipse cx="95" cy="30" rx="10" ry="6" fill="white" opacity="0.8" /> <!-- Pohon kecil --> <rect x="33" y="32" width="2" height="8" fill="#8d6e63" /> <circle cx="34" cy="30" r="4" fill="#4caf50" /> <!-- Gelombang air --> <path d="M15 70 Q25 65, 35 70 Q45 75, 55 70" stroke="#29b6f6" stroke-width="2" fill="none" opacity="0.6" />
+        </svg>
+       </div><!-- Karakter Tumbuhan -->
+       <div class="character" style="animation-delay: 0.5s;">
+        <svg width="60" height="80" viewbox="0 0 60 80" class="mx-auto"><!-- Pot --> <path d="M15 65 L45 65 L42 75 L18 75 Z" fill="#8d6e63" /> <!-- Tanah --> <ellipse cx="30" cy="65" rx="15" ry="3" fill="#5d4037" /> <!-- Batang --> <rect x="28" y="45" width="4" height="20" fill="#4caf50" /> <!-- Daun --> <ellipse cx="20" cy="40" rx="8" ry="12" fill="#66bb6a" transform="rotate(-30 20 40)" /> <ellipse cx="40" cy="40" rx="8" ry="12" fill="#66bb6a" transform="rotate(30 40 40)" /> <ellipse cx="30" cy="25" rx="10" ry="15" fill="#4caf50" /> <!-- Bunga --> <circle cx="30" cy="20" r="6" fill="#ffeb3b" /> <circle cx="25" cy="15" r="3" fill="#ff9800" /> <circle cx="35" cy="15" r="3" fill="#ff9800" /> <circle cx="30" cy="10" r="3" fill="#ff9800" /> <!-- Wajah lucu --> <circle cx="27" cy="18" r="1" fill="#333" /> <circle cx="33" cy="18" r="1" fill="#333" /> <path d="M27 22 Q30 24, 33 22" stroke="#333" stroke-width="1" fill="none" />
+        </svg>
+       </div>
+      </div>
+      <h1 id="quiz-title" class="text-4xl font-bold text-green-700 mb-4">🌍 Kuis Misteri Lapisan Bumi 🌍</h1>
+      <p id="welcome-message" class="text-xl text-blue-600 mb-6">Selamat datang, penjelajah muda! Mari kita jelajahi misteri lapisan Bumi bersama-sama!</p>
+      <div class="bg-white/70 rounded-xl p-6 mb-6"><label for="player-name" class="block text-lg font-semibold text-green-700 mb-3">Siapa nama kamu? 🌟</label> <input type="text" id="player-name" placeholder="Tulis nama kamu di sini..." class="w-full p-4 text-lg border-3 border-blue-300 rounded-xl focus:border-green-400 focus:outline-none bg-white/90">
+      </div><button id="start-btn" class="answer-btn px-8 py-4 text-xl font-bold text-white border-3 border-green-400 rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"> <span id="start-button-text">🚀 Mulai Petualangan!</span> </button>
+     </div>
+    </div><!-- Quiz Screen -->
+    <div id="quiz-screen" class="hidden"><!-- Progress Bar -->
+     <div class="bg-white/70 rounded-xl p-4 mb-6">
+      <div class="flex justify-between items-center mb-2"><span class="text-green-700 font-semibold">Skor: <span id="current-score">0</span>/10</span> <span class="text-blue-600 font-semibold">Halo, <span id="player-display"></span>! 👋</span>
+      </div>
+      <div class="w-full bg-gray-200 rounded-full h-4">
+       <div id="progress" class="progress-bar h-4 rounded-full" style="width: 0%"></div>
+      </div>
+     </div><!-- Instructions -->
+     <div class="text-center mb-6">
+      <div class="quiz-card p-6 mb-6">
+       <h2 class="text-2xl font-bold text-green-700 mb-4 leading-relaxed">🎴 Pilih Kartu Pertanyaan!</h2>
+       <p class="text-lg text-blue-600">Klik kartu mana saja yang ingin kamu jawab terlebih dahulu!</p>
+      </div>
+     </div><!-- Question Cards Grid -->
+     <div id="question-cards-grid" class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6"><!-- Question cards will be inserted here -->
+     </div><!-- Current Question Display -->
+     <div id="current-question-display" class="hidden">
+      <div class="quiz-card p-6 mb-6">
+       <h3 class="text-xl font-bold text-green-700 mb-4" id="question-number">Pertanyaan 1</h3>
+       <h2 id="question-text" class="text-lg font-semibold text-blue-700 mb-6 leading-relaxed"></h2><!-- Answer Options -->
+       <div id="answer-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"><!-- Answer options will be inserted here -->
+       </div>
+      </div>
+      <div class="text-center"><button id="back-to-cards" class="answer-btn px-6 py-3 text-lg font-bold text-white border-3 border-green-400 rounded-xl mr-4"> 🔙 Kembali ke Kartu </button> <button id="finish-quiz" class="hidden answer-btn px-6 py-3 text-lg font-bold text-white border-3 border-blue-400 rounded-xl"> 🏁 Selesai Kuis </button>
+      </div>
+     </div>
+    </div><!-- Results Screen -->
+    <div id="results-screen" class="hidden text-center">
+     <div class="quiz-card p-8">
+      <div class="mb-6"><!-- Karakter Perayaan -->
+       <div class="flex justify-center items-center space-x-4 mb-4">
+        <div class="character">
+         <svg width="80" height="100" viewbox="0 0 80 100"><!-- Anak dengan topi wisuda --> <circle cx="40" cy="25" r="18" fill="#fdbcb4" /> <!-- Topi wisuda --> <rect x="25" y="10" width="30" height="8" rx="4" fill="#333" /> <rect x="35" y="6" width="10" height="4" rx="2" fill="#333" /> <!-- Mata bahagia --> <path d="M30 20 Q33 17, 36 20" stroke="#333" stroke-width="2" fill="none" /> <path d="M44 20 Q47 17, 50 20" stroke="#333" stroke-width="2" fill="none" /> <!-- Mulut tersenyum --> <path d="M32 30 Q40 36, 48 30" stroke="#333" stroke-width="2" fill="none" /> <!-- Badan --> <rect x="30" y="40" width="20" height="25" rx="10" fill="#4caf50" /> <!-- Lengan mengangkat --> <circle cx="20" cy="45" r="8" fill="#fdbcb4" /> <circle cx="60" cy="45" r="8" fill="#fdbcb4" /> <!-- Kaki --> <rect x="32" y="65" width="6" height="20" fill="#333" /> <rect x="42" y="65" width="6" height="20" fill="#333" /> <!-- Sepatu --> <ellipse cx="35" cy="88" rx="8" ry="4" fill="#d32f2f" /> <ellipse cx="45" cy="88" rx="8" ry="4" fill="#d32f2f" />
+         </svg>
+        </div>
+        <div id="result-emoji" class="text-6xl"></div>
+        <div class="character" style="animation-delay: 0.3s;"><!-- Bumi tersenyum -->
+         <svg width="80" height="80" viewbox="0 0 80 80"><circle cx="40" cy="40" r="35" fill="#4fc3f7" stroke="#29b6f6" stroke-width="3" /> <!-- Daratan --> <path d="M15 40 Q25 25, 40 40 Q55 55, 65 40" fill="#81c784" /> <!-- Mata bahagia --> <path d="M28 30 Q32 26, 36 30" stroke="#333" stroke-width="2" fill="none" /> <path d="M44 30 Q48 26, 52 30" stroke="#333" stroke-width="2" fill="none" /> <!-- Mulut tersenyum --> <path d="M30 50 Q40 58, 50 50" stroke="#333" stroke-width="3" fill="none" /> <!-- Bintang kecil --> <text x="15" y="20" font-size="12">
+           ⭐
+          </text> <text x="60" y="25" font-size="10">
+           ✨
+          </text> <text x="65" y="60" font-size="8">
+           🌟
+          </text>
+         </svg>
+        </div>
+       </div>
+       <h2 id="result-title" class="text-3xl font-bold text-green-700 mb-4"></h2>
+       <p class="text-xl text-blue-600 mb-6">Halo <span id="final-player-name"></span>!</p>
+      </div>
+      <div class="bg-white/70 rounded-xl p-6 mb-6">
+       <div class="text-4xl font-bold text-green-700 mb-2">
+        Skor: <span id="final-score"></span>/10
+       </div>
+       <div class="text-lg text-blue-600" id="score-percentage"></div>
+      </div>
+      <div class="bg-white/70 rounded-xl p-6 mb-6 text-left">
+       <h3 class="text-xl font-bold text-green-700 mb-4">📚 Penjelasan Lapisan Bumi:</h3>
+       <div class="space-y-3 text-gray-700">
+        <p><strong>🌬️ Atmosfer:</strong> Lapisan udara yang melindungi Bumi dan menyediakan oksigen untuk bernapas.</p>
+        <p><strong>💧 Hidrosfer:</strong> Semua air di Bumi, termasuk lautan, sungai, danau, dan es.</p>
+        <p><strong>🏔️ Litosfer:</strong> Lapisan padat Bumi tempat kita berpijak, termasuk tanah dan batuan.</p>
+        <p><strong>🌱 Biosfer:</strong> Zona kehidupan di Bumi tempat semua makhluk hidup berada.</p>
+       </div>
+      </div>
+      <div id="performance-message" class="bg-white/70 rounded-xl p-6 mb-6"><!-- Performance message will be inserted here -->
+      </div><button id="restart-btn" class="answer-btn px-8 py-4 text-xl font-bold text-white border-3 border-green-400 rounded-xl"> 🔄 Main Lagi! </button>
+     </div>
+    </div>
+   </div>
+  </main>
+  <script>
+        const defaultConfig = {
+            quiz_title: "🌍 Kuis Misteri Lapisan Bumi 🌍",
+            welcome_message: "Selamat datang, penjelajah muda! Mari kita jelajahi misteri lapisan Bumi bersama-sama!",
+            start_button_text: "🚀 Mulai Petualangan!"
+        };
+
+        let score = 0;
+        let playerName = '';
+        let userAnswers = new Array(10).fill(-1); // -1 means unanswered
+        let answeredQuestions = new Set();
+        let currentQuestionIndex = -1;
+
+        const questions = [
+            {
+                question: "Lapisan Bumi yang menyediakan oksigen dan melindungi dari panas Matahari adalah...",
+                options: ["A. Litosfer", "B. Biosfer", "C. Atmosfer", "D. Hidrosfer"],
+                correct: 2
+            },
+            {
+                question: "Semua air di Bumi, termasuk lautan dan sungai, termasuk dalam lapisan...",
+                options: ["A. Atmosfer", "B. Hidrosfer", "C. Litosfer", "D. Inti Bumi"],
+                correct: 1
+            },
+            {
+                question: "Lapisan padat tempat kita berpijak, seperti tanah dan gunung, disebut...",
+                options: ["A. Atmosfer", "B. Hidrosfer", "C. Litosfer", "D. Biosfer"],
+                correct: 2
+            },
+            {
+                question: "Di lapisan manakah fenomena cuaca (hujan dan angin) terjadi?",
+                options: ["A. Litosfer", "B. Atmosfer", "C. Hidrosfer", "D. Kerak Bumi"],
+                correct: 1
+            },
+            {
+                question: "Pencemaran sungai secara langsung merusak lapisan...",
+                options: ["A. Hidrosfer", "B. Litosfer", "C. Atmosfer", "D. Mesosfer"],
+                correct: 0
+            },
+            {
+                question: "Gas yang jumlahnya paling banyak di Atmosfer adalah...",
+                options: ["A. Oksigen", "B. Karbon dioksida", "C. Nitrogen", "D. Helium"],
+                correct: 2
+            },
+            {
+                question: "Fungsi utama Litosfer adalah sebagai...",
+                options: ["A. Pengatur suhu", "B. Tempat berpijak dan sumber mineral", "C. Penyedia air", "D. Penghasil oksigen"],
+                correct: 1
+            },
+            {
+                question: "Siklus Air (penguapan dan hujan) melibatkan interaksi antara Hidrosfer dan lapisan...",
+                options: ["A. Litosfer", "B. Atmosfer", "C. Biosfer", "D. Inti Bumi"],
+                correct: 1
+            },
+            {
+                question: "Yang bukan termasuk komponen Hidrosfer adalah...",
+                options: ["A. Lautan", "B. Es Kutub", "C. Awan", "D. Batuan"],
+                correct: 3
+            },
+            {
+                question: "Gabungan seluruh area di Bumi (udara, air, dan tanah) tempat kehidupan ada disebut...",
+                options: ["A. Geosfer", "B. Biosfer", "C. Kriosfer", "D. Termosfer"],
+                correct: 1
+            }
+        ];
+
+        // Data SDK Handler
+        const dataHandler = {
+            onDataChanged(data) {
+                // Update UI if needed
+            }
+        };
+
+        // Initialize SDKs
+        async function initializeApp() {
+            if (window.dataSdk) {
+                const initResult = await window.dataSdk.init(dataHandler);
+                if (!initResult.isOk) {
+                    console.error("Failed to initialize data SDK");
+                }
+            }
+
+            if (window.elementSdk) {
+                await window.elementSdk.init({
+                    defaultConfig,
+                    onConfigChange: async (config) => {
+                        document.getElementById('quiz-title').textContent = config.quiz_title || defaultConfig.quiz_title;
+                        document.getElementById('welcome-message').textContent = config.welcome_message || defaultConfig.welcome_message;
+                        document.getElementById('start-button-text').textContent = config.start_button_text || defaultConfig.start_button_text;
+                    },
+                    mapToCapabilities: (config) => ({
+                        recolorables: [],
+                        borderables: [],
+                        fontEditable: undefined,
+                        fontSizeable: undefined
+                    }),
+                    mapToEditPanelValues: (config) => new Map([
+                        ["quiz_title", config.quiz_title || defaultConfig.quiz_title],
+                        ["welcome_message", config.welcome_message || defaultConfig.welcome_message],
+                        ["start_button_text", config.start_button_text || defaultConfig.start_button_text]
+                    ])
+                });
+            }
+        }
+
+        // Start Quiz
+        document.getElementById('start-btn').addEventListener('click', function() {
+            const nameInput = document.getElementById('player-name');
+            playerName = nameInput.value.trim();
+            
+            if (!playerName) {
+                nameInput.style.borderColor = '#f44336';
+                nameInput.placeholder = 'Nama harus diisi ya! 😊';
+                return;
+            }
+            
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('player-display').textContent = playerName;
+            
+            createQuestionCards();
+        });
+
+        // Create Question Cards
+        function createQuestionCards() {
+            const container = document.getElementById('question-cards-grid');
+            container.innerHTML = '';
+            
+            questions.forEach((question, index) => {
+                const cardContainer = document.createElement('div');
+                cardContainer.className = 'question-card-container';
+                
+                const card = document.createElement('div');
+                card.className = 'question-card';
+                card.dataset.index = index;
+                
+                // Front of card (question number)
+                const cardFront = document.createElement('div');
+                cardFront.className = 'question-card-face question-card-front';
+                cardFront.innerHTML = `
+                    <div class="text-center">
+                        <div class="text-3xl mb-2">❓</div>
+                        <div class="text-lg font-bold text-blue-700">${index + 1}</div>
+                    </div>
+                `;
+                
+                // Back of card (status)
+                const cardBack = document.createElement('div');
+                cardBack.className = 'question-card-face question-card-back unanswered';
+                cardBack.innerHTML = `
+                    <div class="text-xs font-bold text-blue-700">Pertanyaan ${index + 1}</div>
+                    <div class="text-xs text-blue-600 mt-1">Belum dijawab</div>
+                `;
+                
+                card.appendChild(cardFront);
+                card.appendChild(cardBack);
+                cardContainer.appendChild(card);
+                container.appendChild(cardContainer);
+                
+                // Add click event
+                card.addEventListener('click', () => selectQuestion(index));
+            });
+            
+            updateProgress();
+        }
+        
+        // Select Question
+        function selectQuestion(questionIndex) {
+            currentQuestionIndex = questionIndex;
+            const question = questions[questionIndex];
+            
+            // Hide question cards grid
+            document.getElementById('question-cards-grid').previousElementSibling.classList.add('hidden');
+            document.getElementById('question-cards-grid').classList.add('hidden');
+            
+            // Show current question display
+            document.getElementById('current-question-display').classList.remove('hidden');
+            
+            // Update question display
+            document.getElementById('question-number').textContent = `Pertanyaan ${questionIndex + 1}`;
+            document.getElementById('question-text').textContent = question.question;
+            
+            // Create answer options
+            const container = document.getElementById('answer-options');
+            container.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'answer-btn p-4 text-left rounded-xl border-3 border-green-400 transition-all duration-300 hover:transform hover:-translate-y-1';
+                button.innerHTML = `<span class="font-bold">${option}</span>`;
+                
+                // If already answered, show the result
+                if (userAnswers[questionIndex] !== -1) {
+                    if (index === question.correct) {
+                        button.classList.add('correct');
+                        button.style.pointerEvents = 'none';
+                    } else if (index === userAnswers[questionIndex]) {
+                        button.classList.add('incorrect');
+                        button.style.pointerEvents = 'none';
+                    } else {
+                        button.style.opacity = '0.5';
+                        button.style.pointerEvents = 'none';
+                    }
+                } else {
+                    button.addEventListener('click', () => selectAnswer(index));
+                }
+                
+                container.appendChild(button);
+            });
+            
+            // Show finish button if all questions answered
+            if (answeredQuestions.size === 10) {
+                document.getElementById('finish-quiz').classList.remove('hidden');
+            }
+        }
+
+        // Select Answer
+        function selectAnswer(selectedIndex) {
+            const question = questions[currentQuestionIndex];
+            userAnswers[currentQuestionIndex] = selectedIndex;
+            answeredQuestions.add(currentQuestionIndex);
+            
+            if (selectedIndex === question.correct) {
+                score++;
+            }
+            
+            // Update answer buttons
+            const buttons = document.querySelectorAll('#answer-options button');
+            buttons.forEach((button, index) => {
+                if (index === question.correct) {
+                    button.classList.add('correct');
+                } else if (index === selectedIndex && selectedIndex !== question.correct) {
+                    button.classList.add('incorrect');
+                } else {
+                    button.style.opacity = '0.5';
+                }
+                button.style.pointerEvents = 'none';
+            });
+            
+            // Update question card status
+            updateQuestionCardStatus(currentQuestionIndex);
+            updateProgress();
+            
+            // Show finish button if all questions answered
+            if (answeredQuestions.size === 10) {
+                document.getElementById('finish-quiz').classList.remove('hidden');
+            }
+            
+            // Auto return to cards after 2 seconds
+            setTimeout(() => {
+                backToCards();
+            }, 2000);
+        }
+
+        // Update Question Card Status
+        function updateQuestionCardStatus(questionIndex) {
+            const card = document.querySelector(`[data-index="${questionIndex}"]`);
+            const cardBack = card.querySelector('.question-card-back');
+            
+            card.classList.remove('unanswered');
+            card.classList.add('answered');
+            cardBack.classList.remove('unanswered');
+            cardBack.classList.add('answered');
+            
+            const isCorrect = userAnswers[questionIndex] === questions[questionIndex].correct;
+            cardBack.innerHTML = `
+                <div class="text-xs font-bold text-green-700">Pertanyaan ${questionIndex + 1}</div>
+                <div class="text-xs text-green-600 mt-1">${isCorrect ? '✅ Benar' : '❌ Salah'}</div>
+            `;
+            
+            // Flip the card to show status
+            if (!card.classList.contains('flipped')) {
+                card.classList.add('flipped');
+            }
+        }
+        
+        // Update Progress
+        function updateProgress() {
+            const progress = (answeredQuestions.size / 10) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+            document.getElementById('current-score').textContent = score;
+        }
+        
+        // Back to Cards
+        function backToCards() {
+            document.getElementById('current-question-display').classList.add('hidden');
+            document.getElementById('question-cards-grid').previousElementSibling.classList.remove('hidden');
+            document.getElementById('question-cards-grid').classList.remove('hidden');
+        }
+        
+        // Event Listeners
+        document.getElementById('back-to-cards').addEventListener('click', backToCards);
+        
+        document.getElementById('finish-quiz').addEventListener('click', function() {
+            if (answeredQuestions.size === 10) {
+                showResults();
+            }
+        });
+
+        // Show Results
+        async function showResults() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('results-screen').classList.remove('hidden');
+            
+            const percentage = Math.round((score / 10) * 100);
+            
+            document.getElementById('final-player-name').textContent = playerName;
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('score-percentage').textContent = percentage + '%';
+            
+            let emoji, title, message;
+            
+            if (score >= 9) {
+                emoji = '🏆';
+                title = 'Luar Biasa!';
+                message = 'Kamu adalah ahli lapisan Bumi sejati! Pengetahuanmu tentang Atmosfer, Hidrosfer, Litosfer, dan Biosfer sangat menakjubkan! 🌟';
+            } else if (score >= 7) {
+                emoji = '🎉';
+                title = 'Hebat Sekali!';
+                message = 'Kamu sudah memahami lapisan Bumi dengan baik! Terus belajar dan kamu akan menjadi ahli geografi! 📚';
+            } else if (score >= 5) {
+                emoji = '👍';
+                title = 'Bagus!';
+                message = 'Kamu sudah cukup memahami lapisan Bumi. Baca lagi materi tentang Atmosfer, Hidrosfer, dan Litosfer ya! 🌍';
+            } else {
+                emoji = '💪';
+                title = 'Semangat!';
+                message = 'Jangan menyerah! Belajar lagi tentang lapisan Bumi dan coba kuis ini sekali lagi. Kamu pasti bisa! 🌱';
+            }
+            
+            document.getElementById('result-emoji').textContent = emoji;
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('performance-message').innerHTML = `
+                <p class="text-lg text-blue-600 font-semibold">${message}</p>
+            `;
+            
+            // Save results to Data SDK
+            if (window.dataSdk) {
+                const result = await window.dataSdk.create({
+                    player_name: playerName,
+                    score: score,
+                    answers: userAnswers.join(','),
+                    completed_at: new Date().toISOString()
+                });
+                
+                if (!result.isOk) {
+                    console.error("Failed to save quiz results");
+                }
+            }
+        }
+
+        // Restart Quiz
+        document.getElementById('restart-btn').addEventListener('click', function() {
+            score = 0;
+            userAnswers = new Array(10).fill(-1);
+            answeredQuestions = new Set();
+            currentQuestionIndex = -1;
+            
+            document.getElementById('results-screen').classList.add('hidden');
+            document.getElementById('welcome-screen').classList.remove('hidden');
+            document.getElementById('player-name').value = '';
+            document.getElementById('finish-quiz').classList.add('hidden');
+        });
+
+        // Initialize app when page loads
+        initializeApp();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99f5e5e982f3394e',t:'MTc2MzI4NDY3Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
